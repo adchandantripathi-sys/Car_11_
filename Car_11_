@@ -1,0 +1,114 @@
+import pygame
+import random
+import sys
+
+# Initialize
+pygame.init()
+WIDTH, HEIGHT = 500, 700
+WIN = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("🚗 Neon Car Rush")
+
+# Colors
+WHITE = (255, 255, 255)
+GRAY = (40, 40, 40)
+YELLOW = (255, 200, 0)
+RED = (200, 0, 0)
+BLUE = (0, 200, 255)
+
+# Clock
+clock = pygame.time.Clock()
+FPS = 60
+
+# Car settings
+CAR_WIDTH, CAR_HEIGHT = 50, 90
+player_img = pygame.Surface((CAR_WIDTH, CAR_HEIGHT))
+player_img.fill(BLUE)
+
+# Enemy car
+enemy_img = pygame.Surface((CAR_WIDTH, CAR_HEIGHT))
+enemy_img.fill(RED)
+
+# Road lines
+lines = []
+for i in range(0, HEIGHT, 100):
+    lines.append(pygame.Rect(WIDTH//2 - 10, i, 20, 60))
+
+# Car positions
+player = pygame.Rect(WIDTH//2 - CAR_WIDTH//2, HEIGHT - 120, CAR_WIDTH, CAR_HEIGHT)
+enemies = []
+
+speed = 5
+score = 0
+font = pygame.font.SysFont("Arial", 28, bold=True)
+
+def draw_window():
+    WIN.fill(GRAY)
+
+    # Draw road lines
+    for line in lines:
+        pygame.draw.rect(WIN, YELLOW, line)
+
+    # Draw cars
+    WIN.blit(player_img, (player.x, player.y))
+    for e in enemies:
+        WIN.blit(enemy_img, (e.x, e.y))
+
+    # Score
+    text = font.render(f"Score: {score}", True, WHITE)
+    WIN.blit(text, (20, 20))
+
+    pygame.display.update()
+
+def main():
+    global speed, score, enemies, lines
+
+    run = True
+    while run:
+        clock.tick(FPS)
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+
+        # Movement
+        keys = pygame.key.get_pressed()
+        if keys[pygame.K_LEFT] and player.left > 50:
+            player.x -= 6
+        if keys[pygame.K_RIGHT] and player.right < WIDTH - 50:
+            player.x += 6
+
+        # Road lines move
+        for line in lines:
+            line.y += speed
+            if line.y > HEIGHT:
+                line.y = -100
+
+        # Spawn enemies
+        if random.randint(1, 40) == 1:
+            lane = random.choice([100, 200, 300, 400])
+            enemies.append(pygame.Rect(lane, -100, CAR_WIDTH, CAR_HEIGHT))
+
+        # Move enemies
+        for e in enemies[:]:
+            e.y += speed
+            if e.top > HEIGHT:
+                enemies.remove(e)
+                score += 1
+                if score % 5 == 0:
+                    speed += 1  # Increase difficulty
+
+        # Collision check
+        for e in enemies:
+            if player.colliderect(e):
+                run = False
+
+        draw_window()
+
+    # Game over
+    game_over_text = font.render("💥 GAME OVER 💥", True, WHITE)
+    WIN.blit(game_over_text, (WIDTH//2 - 100, HEIGHT//2))
+    pygame.display.update()
+    pygame.time.delay(2000)
+
+if __name__ == "__main__":
+    main()
